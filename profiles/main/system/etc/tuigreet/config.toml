@@ -1,0 +1,42 @@
+# Tela de login (greetd + tuigreet) no Catppuccin Mocha. As cores são as 16
+# do console (black, blue, lightblue...), trocadas pela paleta Mocha pelo
+# vtrgb.service (/etc/vtrgb): black = base, blue = blue, magenta = mauve,
+# lightmagenta = pink, gray = subtext1, white = text, darkgray = surface2.
+# Testar sem sair da sessão: tuigreet --config <este arquivo> --mock
+
+[session]
+sessions_dirs = ["/usr/share/wayland-sessions"]
+
+[display]
+show_time = true
+time_format = "%d/%m/%Y  %H:%M"
+show_title = true
+custom_title = " ring0 "
+greeting = "Arch Linux · Hyprland"
+align_greeting = "center"
+
+[remember]
+username = true
+session = true
+
+[secret]
+mode = "characters"
+characters = "*"
+
+[layout]
+width = 56
+window_padding = 1
+container_padding = 2
+prompt_padding = 1
+
+[theme]
+container = "black"
+border = "blue"
+title = "lightblue"
+text = "white"
+greet = "magenta"
+time = "gray"
+prompt = "blue"
+input = "white"
+action = "darkgray"
+button = "lightmagenta"

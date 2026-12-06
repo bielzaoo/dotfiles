@@ -1,0 +1,14 @@
+# Paleta Catppuccin Mocha nas 16 cores do console (TTYs e tela de login do
+# tuigreet). A paleta mora em /etc/vtrgb: 3 linhas (R, G, B) com 16 valores
+# decimais, cor 0 (fundo) a 15. Vale pra todos os VTs.
+[Unit]
+Description=Paleta Catppuccin Mocha no console
+After=systemd-vconsole-setup.service
+Before=greetd.service getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/setvtrgb -C /dev/tty1 /etc/vtrgb
+
+[Install]
+WantedBy=multi-user.target

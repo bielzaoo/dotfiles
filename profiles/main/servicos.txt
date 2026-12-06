@@ -26,3 +26,4 @@ user p11-kit-server.socket
 user pipewire-pulse.socket
 user pipewire.socket
 user ssh-agent.socket
+system vtrgb.service
