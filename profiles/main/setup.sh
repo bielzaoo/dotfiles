@@ -19,7 +19,9 @@ padrao "$HOME/.config/waybar" barra-atual.css  barras/solida.css
 # O seletor de arquivos ignora o gsettings: tema dele no pacote portal/.
 # Fica no dconf, fora do git, por isso mora aqui.
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
+# "Adwaita", não "Adwaita-dark": o GTK3 atual não acha mais um tema com esse
+# nome e cai no claro. O escuro vem do color-scheme + prefer-dark.
+gsettings set org.gnome.desktop.interface gtk-theme Adwaita
 # Pastas cinza em vez do azul do Adwaita: gera o tema Papirus-Pastas no usuário
 # e aponta o icon-theme pra ele (ver ~/.local/bin/pastas; trocar: `pastas <cor>`)
 "$HOME/.local/bin/pastas" grey
@@ -31,7 +33,7 @@ for v in 3.0 4.0; do
     mkdir -p "$HOME/.config/gtk-$v"
     {
         echo "[Settings]"
-        [ "$v" = 3.0 ] && echo "gtk-theme-name=Adwaita-dark"
+        [ "$v" = 3.0 ] && echo "gtk-theme-name=Adwaita"
         echo "gtk-application-prefer-dark-theme=1"
         echo "gtk-icon-theme-name=$icones"
     } >"$HOME/.config/gtk-$v/settings.ini"
