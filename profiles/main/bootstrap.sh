@@ -120,7 +120,11 @@ for g in libvirt kvm; do
     [ $seco -eq 1 ] || sudo usermod -aG "$g" "$USER"
 done
 if [ $seco -eq 0 ] && command -v virsh >/dev/null; then
-    sudo virsh net-autostart default >/dev/null
+    # Instalação nova: o libvirtd só foi habilitado (sem --now) no passo dos
+    # serviços. O socket dele sobe sem mexer na sessão, ao contrário do greetd.
+    sudo systemctl start libvirtd.socket
+    sudo virsh net-autostart default >/dev/null ||
+        echo "AVISO: não deu pra ligar o autostart da rede default (sudo virsh net-autostart default)"
 fi
 
 passo "Conferir"
