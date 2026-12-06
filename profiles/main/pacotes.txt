@@ -24,7 +24,6 @@ ffmpegthumbnailer
 firefox
 fzf
 gdu
-ghostty
 git
 gnome-text-editor
 greetd

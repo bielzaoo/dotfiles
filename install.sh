@@ -1,16 +1,15 @@
 #!/bin/bash
-# Uso: ./install.sh main       (Arch + Hyprland, perfil principal)
-#      ./install.sh classic
-#      ./install.sh kde          (KDE Plasma: tema, dock, animações)
-#      ./install.sh quickshell   (ainda vazio — projeto futuro)
+# Linka os dotfiles do perfil main (Arch + Hyprland) com GNU Stow:
+# common/ + profiles/main/ + setup.sh do perfil.
+#
+# Não é o ponto de entrada: numa instalação nova rode
+#   profiles/main/bootstrap.sh     (pacotes, /etc, este script, hardening, serviços)
+# Este aqui sozinho serve pra re-linkar depois de mexer no repo.
+#
+# Uso: ./install.sh [main]
 set -e
 
-PROFILE="$1"
-
-if [ -z "$PROFILE" ]; then
-    echo "Uso: ./install.sh <main|classic|kde|quickshell>"
-    exit 1
-fi
+PROFILE="${1:-main}"
 
 if ! command -v stow &> /dev/null; then
     echo "GNU Stow não encontrado. Instalando..."
@@ -40,41 +39,34 @@ abre_caminho() { # <dir do stow> <pacote>
         fi
     done
 }
+# Dentro de ~/.local fica dado de app (clipboard do Vicinae, estado do Claude
+# Code...): pasta ali nunca pode virar link pro repo, senão o app grava dentro
+# do dotfiles. Cria de verdade toda pasta que o pacote tem sob .local/, e o
+# stow só linka os arquivos. Em ~/.config a pasta linkada inteira é de
+# propósito (editar ali = editar o repo).
+pastas_reais() { # <dir do stow> <pacote>
+    [ -d "$1/$2/.local" ] || return 0
+    (cd "$1/$2" && find .local -type d) | while read -r d; do mkdir -p "$HOME/$d"; done
+}
 linka() { # <dir do stow> <pacote>
+    pastas_reais "$1" "$2"
     abre_caminho "$1" "$2"
     stow -d "$1" -t "$HOME" "$2"
 }
 
-# profiles/<perfil>/common.skip: pacotes de common/ que o perfil substitui
-# ou não quer
-SKIP="profiles/$PROFILE/common.skip"
-skipped() { [ -f "$SKIP" ] && grep -qx "$1" "$SKIP"; }
-
-echo "== Aplicando pacotes comuns =="
-# Pacote com install.sh é instalador, não pacote de stow (linkar todos daria
-# conflito em ~/install.sh). ssh-agent e zsh rodam no fim; plymouth, qemu e
-# wireguard mexem no sistema e são na mão (ver README).
+echo "== common/ =="
+# Pasta com install.sh é instalador, não pacote de stow: o ssh-agent roda no
+# fim; keyboard, qemu e wireguard mexem no sistema e são na mão (ver README).
 for pkg in common/*/; do
     name=$(basename "$pkg")
-    if skipped "$name"; then
-        echo "  -- $name (pulado pelo perfil)"
-        continue
-    fi
-    if [ -f "$pkg/install.sh" ]; then
-        continue
-    fi
+    [ -f "$pkg/install.sh" ] && continue
     echo "  -> $name"
     linka common "$name"
 done
 
-echo "== Aplicando perfil: $PROFILE =="
-if [ ! -d "profiles/$PROFILE" ]; then
-    echo "Perfil '$PROFILE' não existe em profiles/"
-    exit 1
-fi
-
+echo "== profiles/$PROFILE/ =="
+[ -d "profiles/$PROFILE" ] || { echo "Perfil '$PROFILE' não existe em profiles/"; exit 1; }
 for pkg in "profiles/$PROFILE"/*/; do
-    [ -d "$pkg" ] || continue
     name=$(basename "$pkg")
     # system/ é espelho de / (vai pra /etc, /usr via bootstrap.sh), não do $HOME
     [ "$name" = system ] && continue
@@ -87,21 +79,11 @@ for pkg in "profiles/$PROFILE"/*/; do
     linka "profiles/$PROFILE" "$name"
 done
 
-if [ -x "profiles/$PROFILE/setup.sh" ]; then
-    echo "== Rodando setup do perfil $PROFILE =="
-    bash "profiles/$PROFILE/setup.sh"
-fi
+echo "== setup.sh (tema, apps padrão, Firefox) =="
+bash "profiles/$PROFILE/setup.sh"
 
-if ! skipped ssh-agent; then
-    echo "== Configurando SSH agent (systemd --user) =="
-    bash common/ssh-agent/install.sh
-fi
-
-if ! skipped zsh; then
-    echo "== Configurando zsh (eza + zoxide) =="
-    bash common/zsh/install.sh
-fi
+echo "== ssh-agent (systemd --user) =="
+bash common/ssh-agent/install.sh
 
 echo ""
-echo "Pronto! Perfil '$PROFILE' aplicado via symlinks."
-echo "Pra trocar de perfil depois: stow -D em cima do atual, depois ./install.sh <outro>"
+echo "Pronto: dotfiles do $PROFILE linkados."
