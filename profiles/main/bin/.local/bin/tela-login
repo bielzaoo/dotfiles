@@ -1,0 +1,24 @@
+#!/bin/sh
+# Prévia da tela de login (greetd + tuigreet) sem sair da sessão: abre um kitty
+# em tela cheia com as 16 cores do console trocadas pela paleta do vtrgb (como
+# no boot) e roda o tuigreet em --mock (não loga ninguém). Sai com Ctrl+C.
+# Lê os arquivos do repo, então serve pra testar antes do bootstrap.sh:
+#   tela-login            prévia do system/etc/tuigreet/config.toml do repo
+#   tela-login <arquivo>  outra config
+dir=$(dirname "$(readlink -f "$0")")/../../../system/etc
+conf=${1:-$dir/tuigreet/config.toml}
+vtrgb=$dir/vtrgb
+[ -f "$conf" ] && [ -f "$vtrgb" ] || { echo "tela-login: falta $conf ou $vtrgb" >&2; exit 1; }
+
+# /etc/vtrgb (3 linhas: R, G e B das cores 0-15) -> -o colorN=#rrggbb
+cores=$(awk -F, '{for (i = 1; i <= NF; i++) v[NR, i] = $i}
+    END {for (i = 1; i <= 16; i++) printf "-o color%d=#%02x%02x%02x ", i - 1, v[1, i], v[2, i], v[3, i]}' "$vtrgb")
+fundo=$(echo "$cores" | sed 's/.*color0=\(#[0-9a-f]*\).*/\1/')
+texto=$(echo "$cores" | sed 's/.*color7=\(#[0-9a-f]*\).*/\1/')
+
+# Fonte Terminus: a mais parecida com a do console
+# shellcheck disable=SC2086
+exec kitty --class tela-login --start-as fullscreen \
+    -o font_family='Terminess Nerd Font Mono' -o font_size=12 \
+    -o background="$fundo" -o foreground="$texto" -o cursor_shape=block \
+    $cores tuigreet --config "$conf" --mock --cmd start-hyprland
