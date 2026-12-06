@@ -231,7 +231,8 @@ forma "$HOME/.config/waybar" config-atual.jsonc jsonc
 
 # --- mako: incluído no fim do config (abre a seção [urgency=critical]). O que
 # vem aqui sobrescreve os globais do config (o include é lido depois), então a
-# FORMA por modo mora aqui: Desktop = cartão raio 8, borda a 12%, ícone 36 px
+# FORMA por modo mora aqui: Desktop = cartão raio 8, borda 2 px no destaque
+# (como a janela ativa; baixa urgência em surface1, crítica no erro), ícone 36 px
 # arredondado; Terminal = reto, sem ícone (como antes). mako não tem sombra.
 mkdir -p "$HOME/.config/mako"
 if [ "$modo" = desktop ]; then
@@ -240,16 +241,19 @@ if [ "$modo" = desktop ]; then
 font=$font $size
 background-color=$bg
 text-color=$fg
-border-color=#$(hexa "$fg" 0.12)
+border-color=$ativo
 progress-color=over $sup
 border-radius=8
-border-size=1
+border-size=2
 padding=14
 margin=12
 icons=1
 max-icon-size=36
 icon-border-radius=8
 width=380
+
+[urgency=low]
+border-color=$borda
 
 [urgency=critical]
 border-color=$erro
