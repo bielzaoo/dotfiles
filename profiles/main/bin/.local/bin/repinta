@@ -325,6 +325,7 @@ EOF
 # --- hyprlock: cores + forma por modo (lidas pelo hyprlock.conf, vale no próximo
 # lock). Desktop: campo 236x40, cantos 6, borda 2 px em degradê blue->lavender,
 # relógio 72. Terminal: 20%x5%, cantos 0, borda 1 px sólida, relógio 64.
+# Os dois com o campo em vidro (\$vidro = fundo a 55%) sobre o wallpaper borrado.
 if [ "$modo" = desktop ]; then
     lock_outer="rgba($(hexa "$ativo" 1)) rgba($(hexa "$d2" 1)) 45deg"
     lock_round=6; lock_outline=2; lock_size="236, 40"; lock_clock=72; lock_clock_font="$font"
@@ -335,6 +336,7 @@ fi
 cat >"$HOME/.config/hypr/hyprlock-atual.conf" <<EOF
 # Gerado pelo repinta (paleta $nome, modo $modo). Não editar.
 \$bg = rgb($(h "$bg"))
+\$vidro = rgba($(hexa "$bg" 0.55))
 \$fg = rgb($(h "$fg"))
 \$dim = rgb($(h "$dim"))
 \$erro = rgb($(h "$erro"))
