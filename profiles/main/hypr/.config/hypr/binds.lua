@@ -42,8 +42,8 @@ end
 app("B",         "google-chrome",                     "google-chrome-stable",                  "Navegador (Chrome)")
 app("SHIFT + B", "Bitwarden",                         "bitwarden-desktop",                     "Senhas (Bitwarden)")
 app("O",         "md.obsidian.Obsidian",              "obsidian",                              "Notas (Obsidian)")
-app("C",         "chrome-claude.ai__-Default",        "chromium --app=https://claude.ai/",     "Claude (web app)")
-app("Z",         "chrome-web.whatsapp.com__-Default", "chromium --app=https://web.whatsapp.com/", "WhatsApp (web app)")
+app("C",         "chrome-claude.ai__-Default",        "google-chrome-stable --app=https://claude.ai/",     "Claude (web app)")
+app("Z",         "chrome-web.whatsapp.com__-Default", "google-chrome-stable --app=https://web.whatsapp.com/", "WhatsApp (web app)")
 app("CTRL + V",  "virt-manager",                      "virt-manager",                          "Máquinas virtuais (virt-manager)")
 
 -- Controles do sistema: mesmos painéis da waybar. `tui` faz o toggle (de novo fecha)

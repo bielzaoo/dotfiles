@@ -27,6 +27,24 @@ else
     sudo pacman -S --needed - < "$dir/pacotes.txt"
 fi
 
+passo "AUR (pacotes-aur.txt)"
+# google-chrome e wifitui não estão nos repos oficiais. Sem helper, instala o
+# yay-bin (binário pronto, não compila Go) com makepkg.
+faltando_aur=$(comm -23 <(sort "$dir/pacotes-aur.txt") <(pacman -Qqm | sort))
+if [ -z "$faltando_aur" ]; then
+    echo "todos instalados"
+elif [ $seco -eq 1 ]; then
+    echo "faltando:"; echo "$faltando_aur"
+else
+    if ! command -v yay >/dev/null; then
+        tmp=$(mktemp -d)
+        git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+        (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
+        rm -rf "$tmp"
+    fi
+    yay -S --needed - < "$dir/pacotes-aur.txt"
+fi
+
 passo "Arquivos de sistema (system/)"
 mudou=()
 while IFS= read -r -d '' src; do

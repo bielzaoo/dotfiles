@@ -24,7 +24,7 @@ APPS="$HOME/.local/share/applications"
 ICONS="$HOME/.local/share/icons/webapps"
 LIST="$HOME/.config/webapps/list"
 
-# Chrome no fedora-kde, Chromium no main (Arch). WEBAPP_BROWSER força outro.
+# Chrome (google-chrome, AUR) em todos os perfis; Chromium só de reserva. WEBAPP_BROWSER força outro.
 for BROWSER in "${WEBAPP_BROWSER:-}" google-chrome chromium; do
     [[ -n $BROWSER ]] && command -v "$BROWSER" &>/dev/null && break
 done

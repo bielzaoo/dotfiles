@@ -7,3 +7,5 @@
 
 # Estado do modo aplicado (repinta: reinício do vicinae só na troca de modo)
 .modo-aplicado
+# Gerado pelo repinta (a pasta ~/.config/swayosd é link pro repo)
+swayosd/.config/swayosd/style.css

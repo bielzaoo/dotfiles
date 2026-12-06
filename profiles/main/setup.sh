@@ -4,7 +4,8 @@
 padrao() { [ -e "$1/$2" ] || ln -sfn "$3" "$1/$2"; }
 padrao "$HOME/.config/kitty" fonte-atual.conf  fonts/cozette.conf
 padrao "$HOME/.config/tema"  cor-atual.conf    paletas/vga.conf
-padrao "$HOME/.config/tema"  modo-atual.conf   modos/terminal.conf
+# Desktop Mode (Catppuccin Mocha) é o padrão; `modo terminal` volta pro retrô
+padrao "$HOME/.config/tema"  modo-atual.conf   modos/desktop.conf
 padrao "$HOME/.config/hypr"  espaco-atual.lua  espacos/justo.lua
 
 # Gera o tema de todo o desktop (kitty, hypr, waybar, mako, hyprlock, Vicinae,

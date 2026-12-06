@@ -1,7 +1,8 @@
 # Instalados fora do pacman
 
-O `pacotes.txt` só cobre os repos oficiais. Isto aqui vem de outro lugar e o
-bootstrap precisa buscar à parte.
+O `pacotes.txt` cobre os repos oficiais e o `pacotes-aur.txt` o AUR (google-chrome,
+wifitui; o bootstrap instala o `yay` se faltar). Isto aqui vem de outro lugar e
+precisa ser buscado à parte.
 
 | O quê | Onde fica | Origem | Versão |
 |---|---|---|---|

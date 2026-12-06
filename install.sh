@@ -17,6 +17,34 @@ if ! command -v stow &> /dev/null; then
     sudo pacman -S --needed stow
 fi
 
+# Pastas que vários pacotes dividem precisam existir de verdade antes do stow:
+# se não existem, o stow "dobra" a pasta inteira num symlink pro repo (ex.:
+# ~/.local -> dotfiles/common/webapps/.local) e tudo que for instalado nela
+# depois (Claude Code, fontes, Vicinae) cai dentro do repo.
+REPO=$(cd "$(dirname "$0")" && pwd -P)
+cd "$REPO"
+mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share" "$HOME/.local/state"
+
+# Instalação nova vem com arquivos padrão (.bashrc, .bash_profile, o
+# hyprland.lua que o Hyprland cria no 1º start). O stow aborta em cima deles
+# e o set -e parava o script no meio, com quase nada linkado. Aqui o arquivo
+# comum (não symlink) que estiver no caminho vai pra <arquivo>.bak-stow.
+abre_caminho() { # <dir do stow> <pacote>
+    (cd "$1/$2" && find . -mindepth 1 \( -type f -o -type l \) -print) | while read -r rel; do
+        alvo="$HOME/${rel#./}"
+        # Pasta já linkada pro repo (stow de antes): o "arquivo" é o do repo
+        case "$(realpath "$alvo" 2>/dev/null)" in "$REPO"/*) continue ;; esac
+        if [ -e "$alvo" ] && [ ! -L "$alvo" ]; then
+            echo "     backup: ${alvo/#$HOME/\~} -> .bak-stow"
+            mv "$alvo" "$alvo.bak-stow"
+        fi
+    done
+}
+linka() { # <dir do stow> <pacote>
+    abre_caminho "$1" "$2"
+    stow -d "$1" -t "$HOME" "$2"
+}
+
 # profiles/<perfil>/common.skip: pacotes de common/ que o perfil substitui
 # ou não quer
 SKIP="profiles/$PROFILE/common.skip"
@@ -36,7 +64,7 @@ for pkg in common/*/; do
         continue
     fi
     echo "  -> $name"
-    stow -d common -t "$HOME" "$name"
+    linka common "$name"
 done
 
 echo "== Aplicando perfil: $PROFILE =="
@@ -56,7 +84,7 @@ for pkg in "profiles/$PROFILE"/*/; do
     # O systemd ignora pasta de drop-in que é symlink: a .d precisa ser real
     [ "$name" = portal ] && mkdir -p "$HOME/.config/systemd/user/xdg-desktop-portal-gtk.service.d"
     echo "  -> $name"
-    stow -d "profiles/$PROFILE" -t "$HOME" "$name"
+    linka "profiles/$PROFILE" "$name"
 done
 
 if [ -x "profiles/$PROFILE/setup.sh" ]; then
