@@ -77,7 +77,33 @@ if [ $seco -eq 0 ]; then
             /etc/nftables.conf)   passo "nftables.conf mudou: recarregando"; sudo nft -c -f "$f" && sudo nft -f "$f" ;;
         esac
     done
-    if [ $uki -eq 1 ]; then passo "initramfs mudou (mkinitcpio/plymouth): regenerando UKIs"; sudo mkinitcpio -P; fi
+fi
+
+# Cmdline do kernel: fica fora do repo (tem o PARTUUID desta máquina), mas sem
+# `splash` o plymouth não mostra tema nenhum (só o prompt de texto do LUKS) e
+# sem `quiet` o log do kernel cobre a tela. Garante os dois; vai no UKI.
+passo "Cmdline do kernel (quiet splash pro plymouth)"
+cmdline=/etc/kernel/cmdline
+if [ -f "$cmdline" ]; then
+    falta=()
+    for p in quiet splash; do grep -qw -- "$p" "$cmdline" || falta+=("$p"); done
+    if [ ${#falta[@]} -eq 0 ]; then
+        echo "ok"
+    else
+        echo "faltando em $cmdline: ${falta[*]}"
+        if [ $seco -eq 0 ]; then
+            sudo cp -a "$cmdline" "$cmdline.bak-bootstrap"
+            sudo sed -i "1s/\$/ ${falta[*]}/" "$cmdline"
+            uki=1
+        fi
+    fi
+else
+    echo "AVISO: sem $cmdline (UKI do mkinitcpio pega a cmdline daí): crie com a do /proc/cmdline + quiet splash"
+fi
+
+if [ $seco -eq 0 ] && [ "${uki:-0}" -eq 1 ]; then
+    passo "initramfs/cmdline mudou: regenerando UKIs"
+    sudo mkinitcpio -P
 fi
 
 passo "Dotfiles (install.sh main)"

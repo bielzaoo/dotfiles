@@ -3,7 +3,9 @@
 # decimais, cor 0 (fundo) a 15. Vale pra todos os VTs.
 [Unit]
 Description=Paleta Catppuccin Mocha no console
-After=systemd-vconsole-setup.service
+# Depois do plymouth sair: ao sair ele devolve ao console a paleta que achou
+# quando abriu, e desfazia a nossa se ela fosse aplicada antes
+After=systemd-vconsole-setup.service plymouth-quit.service plymouth-quit-wait.service
 Before=greetd.service getty@tty1.service
 
 [Service]
