@@ -1,0 +1,266 @@
+#!/bin/bash
+# Gera o tema `brasa` do plymouth (a tela da senha do LUKS): logo RING0 em
+# ASCII (ANSI Shadow) no fogo do firehazard (#ff4000 -> brasa, sombra em
+# cinza de brasa), pulsando e soltando faíscas que sobem e apagam, e a caixa
+# da senha no desenho do tuigreet (borda blue, título lavender, cursor #ff4000).
+# Fundo e cores do Catppuccin Mocha, fonte JetBrains Mono.
+#
+# O initramfs não tem fonte: todo texto sai pré-desenhado em PNG, e o
+# brasa.script (gerado aqui, com as posições já calculadas) só anima sprites.
+#
+#   tela-disco            gera em system/usr/share/plymouth/themes/brasa/ do repo
+#   tela-disco previa     gera e monta ~/Pictures/tela-disco.png (tela com a senha
+#                         meio digitada e algumas faíscas) pra ver sem reiniciar
+# Instalar: bootstrap.sh (copia pro /usr/share, regera os UKIs). Resolução: a do
+# monitor (RES=LxA força). Voltar pro tema antigo: Theme=ring0 no plymouthd.conf.
+set -euo pipefail
+
+dir=$(dirname "$(readlink -f "$0")")/../../../system/usr/share/plymouth/themes/brasa
+mkdir -p "$dir"; dir=$(cd "$dir" && pwd)
+
+res=${RES:-$(hyprctl monitors -j 2>/dev/null | jq -r '.[0] | "\(.width)x\(.height)"' 2>/dev/null || true)}
+[[ $res =~ ^[0-9]+x[0-9]+$ ]] || res=1366x768
+W=${res%x*}; H=${res#*x}
+
+fonte=/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf
+negrito=/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Bold.ttf
+
+# Catppuccin Mocha + o fogo do firehazard (o mesmo da tela de login)
+base='#1e1e2e'; blue='#89b4fa'; lavender='#b4befe'; text='#cdd6f4'
+subtext='#a6adc8'; overlay='#6c7086'
+fogo='#ff4000'; brasa='#a53212'; cinza='#622820'; claro='#ffa060'
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# ---- Logo: ANSI Shadow, "RING0"
+cat >"$tmp/logo.txt" <<'EOF'
+██████╗ ██╗███╗   ██╗ ██████╗  ██████╗
+██╔══██╗██║████╗  ██║██╔════╝ ██╔═████╗
+██████╔╝██║██╔██╗ ██║██║  ███╗██║██╔██║
+██╔══██╗██║██║╚██╗██║██║   ██║████╔╝██║
+██║  ██║██║██║ ╚████║╚██████╔╝╚██████╔╝
+╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝ ╚═════╝  ╚═════╝
+EOF
+
+# Desenhado célula a célula (a fonte deixava frestas entre linhas e blocos):
+# █ = célula cheia; ═ ║ ╔ ╗ ╚ ╝ = linhas duplas finas da sombra. Grade CWxCH px
+CW=12; CH=24
+python3 - "$tmp/logo.txt" "$CW" "$CH" "$tmp/blocos.mvg" "$tmp/sombra.mvg" <<'PY'
+import sys
+txt, cw, ch, fb, fs = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
+cx, cy, d, t = cw // 2, ch // 2, 3, 1          # centro, meia-folga da linha dupla, meia-espessura
+def h(y, x0, x1): return f"rectangle {x0},{y - t} {x1 - 1},{y + t - 1}"
+def v(x, y0, y1): return f"rectangle {x - t},{y0} {x + t - 1},{y1 - 1}"
+forma = {
+    "═": lambda: [h(cy - d, 0, cw), h(cy + d, 0, cw)],
+    "║": lambda: [v(cx - d, 0, ch), v(cx + d, 0, ch)],
+    "╗": lambda: [h(cy - d, 0, cx + d + t), v(cx + d, cy - d - t, ch), h(cy + d, 0, cx - d + t), v(cx - d, cy + d - t, ch)],
+    "╔": lambda: [h(cy - d, cx - d - t, cw), v(cx - d, cy - d - t, ch), h(cy + d, cx + d - t, cw), v(cx + d, cy + d - t, ch)],
+    "╚": lambda: [v(cx - d, 0, cy + d + t), h(cy + d, cx - d - t, cw), v(cx + d, 0, cy - d + t), h(cy - d, cx + d - t, cw)],
+    "╝": lambda: [v(cx + d, 0, cy + d + t), h(cy + d, 0, cx + d + t), v(cx - d, 0, cy - d + t), h(cy - d, 0, cx - d + t)],
+}
+bl, sb = [], []
+for r, linha in enumerate(open(txt).read().splitlines()):
+    for c, g in enumerate(linha):
+        x, y = c * cw, r * ch
+        if g == "█":
+            bl.append(f"rectangle {x},{y} {x + cw - 1},{y + ch - 1}")
+        elif g in forma:
+            sb.append("push graphic-context\ntranslate %d,%d\n%s\npop graphic-context" % (x, y, "\n".join(forma[g]())))
+open(fb, "w").write("\n".join(bl) + "\n")
+open(fs, "w").write("\n".join(sb) + "\n")
+PY
+cols_logo=$(awk '{ n = length($0); if (n > m) m = n } END { print m }' "$tmp/logo.txt")
+lw=$((cols_logo * CW)); lh=$(($(wc -l <"$tmp/logo.txt") * CH))
+magick -size "${lw}x${lh}" xc:none +antialias -fill white -draw "@$tmp/blocos.mvg" "$tmp/blocos.png"
+magick -size "${lw}x${lh}" xc:none +antialias -fill "$cinza" -draw "@$tmp/sombra.mvg" "$tmp/sombra.png"
+# fogo em degradê vertical recortado pelos blocos; o brilho (sprite que pulsa)
+# é o mesmo recorte num degradê mais claro
+magick -size "${lw}x${lh}" "gradient:$fogo-$brasa" \( "$tmp/blocos.png" -alpha extract \) \
+    -compose CopyOpacity -composite "$tmp/logo-fogo.png"
+magick -size "${lw}x${lh}" "gradient:$claro-$fogo" \( "$tmp/blocos.png" -alpha extract \) \
+    -compose CopyOpacity -composite "$dir/brilho.png"
+
+# ---- Grade da fonte da caixa (monoespaçada): largura e altura da célula
+pc=15
+magick -background none -font "$fonte" -pointsize $pc "label:$(printf 'M%.0s' $(seq 100))" "$tmp/m.png"
+cw=$(magick identify -format '%[fx:w/100]' "$tmp/m.png"); ch=$(magick identify -format %h "$tmp/m.png")
+col() { awk -v c="$1" -v w="$cw" 'BEGIN { printf "%d", c * w + 0.5 }'; }
+
+# ---- Caixa da senha, no desenho do tuigreet
+cols=46; titulo=destravar; label="senha do disco:"
+magick -background none -fill "$lavender" -font "$negrito" -pointsize $pc "label:$titulo" "$tmp/titulo.png"
+magick -background none -fill "$subtext" -font "$fonte" -pointsize $pc "label:$label" "$tmp/label.png"
+lin=$ch                                  # uma linha de texto da caixa
+bw=$(col $cols); bh=$((5 * lin))         # 5 linhas, como o tuigreet
+tw=$(magick identify -format %w "$tmp/titulo.png")
+
+# Sprites da senha: um • por caractere e o cursor em bloco no laranja do fogo
+magick -size "$(col 1)x$lin" xc:none -fill "$text" -font "$fonte" -pointsize $pc \
+    -gravity center -annotate +0+0 '•' "$dir/bala.png"
+magick -size "$(col 1)x$lin" "xc:$fogo" "$dir/cursor.png"
+# Faísca: pontinho #ff4000 com halo (3 px de núcleo)
+magick -size 7x7 xc:none -fill "${fogo}55" -draw 'circle 3,3 3,0' \
+    -fill "$fogo" -draw 'circle 3,3 3,2' -fill "$claro" -draw 'point 3,3' "$dir/faisca.png"
+
+# ---- Subtítulo e rodapé
+magick -background none -fill "$overlay" -font "$fonte" -pointsize 13 "label:disco criptografado · luks" "$tmp/sub.png"
+magick -background none -fill "$overlay" -font "$fonte" -pointsize 12 \
+    "label:enter destrava  ·  esc mostra o log do boot" "$tmp/rodape.png"
+
+# ---- Posições (tudo centralizado; bloco logo + subtítulo + caixa no meio)
+sw=$(magick identify -format %w "$tmp/sub.png"); sh=$(magick identify -format %h "$tmp/sub.png")
+rw=$(magick identify -format %w "$tmp/rodape.png"); rh=$(magick identify -format %h "$tmp/rodape.png")
+total=$((lh + 14 + sh + 40 + bh))
+ly=$(((H - total) / 2 - 20)); lx=$(((W - lw) / 2))
+sy=$((ly + lh + 14)); sx=$(((W - sw) / 2))
+by=$((sy + sh + 40)); bx=$(((W - bw) / 2))
+tx=$((bx + $(col 2))); ty=$by; cw2=$(col 1)
+labx=$((bx + $(col 3))); laby=$((by + 2 * lin))
+senhax=$((bx + $(col $((3 + ${#label} + 1))))); senhay=$laby
+passo=$(col 1)
+max=$(((cols - 3 - ${#label} - 1 - 3)))   # caracteres visíveis antes da borda
+
+magick -size "${W}x${H}" "xc:$base" \
+    "$tmp/sombra.png" -geometry "+$lx+$ly" -composite \
+    "$tmp/logo-fogo.png" -geometry "+$lx+$ly" -composite \
+    "$tmp/sub.png" -geometry "+$sx+$sy" -composite \
+    -fill none -stroke "$blue" -strokewidth 1 +antialias \
+    -draw "rectangle $bx.5,$((by + lin / 2)).5 $((bx + bw)).5,$((by + bh - lin / 2)).5" \
+    -stroke none -fill "$base" -draw "rectangle $((tx - cw2)),$((by + lin / 2 - 2)) $((tx + tw + cw2)),$((by + lin / 2 + 2))" \
+    -antialias "$tmp/titulo.png" -geometry "+$tx+$ty" -composite \
+    "$tmp/label.png" -geometry "+$labx+$laby" -composite \
+    "$tmp/rodape.png" -geometry "+$(((W - rw) / 2))+$((H - rh - 28))" -composite \
+    "PNG24:$dir/fundo.png"
+
+hex() { awk -v c="$1" 'BEGIN { for (i = 2; i <= 6; i += 2) printf "%.3f%s", strtonum("0x" substr(c, i, 2)) / 255, (i < 6 ? ", " : "") }'; }
+
+cat >"$dir/brasa.plymouth" <<'EOF'
+[Plymouth Theme]
+Name=brasa
+Description=Logo ASCII no fogo do firehazard + caixa da senha do LUKS (gerado pelo tela-disco)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/brasa
+ScriptFile=/usr/share/plymouth/themes/brasa/brasa.script
+EOF
+
+cat >"$dir/brasa.script" <<EOF
+# Gerado pelo \`tela-disco\` (${W}x${H}): não editar à mão
+Window.SetBackgroundTopColor($(hex "$base"));
+Window.SetBackgroundBottomColor($(hex "$base"));
+
+# Tela centralizada, se o framebuffer não tiver o tamanho em que foi gerada
+fundo.image = Image("fundo.png");
+global.ox = Window.GetX() + Math.Int((Window.GetWidth() - fundo.image.GetWidth()) / 2);
+global.oy = Window.GetY() + Math.Int((Window.GetHeight() - fundo.image.GetHeight()) / 2);
+fundo.sprite = Sprite(fundo.image);
+fundo.sprite.SetPosition(global.ox, global.oy, 0);
+
+# Estado em global.*: dentro de função, atribuição sem o prefixo cria variável
+# local, e o sprite guardado nela morre no fim da chamada
+global.brilho = Sprite(Image("brilho.png"));
+global.brilho.SetPosition(global.ox + $lx, global.oy + $ly, 1);
+global.brilho.SetOpacity(0);
+global.bala = Image("bala.png");
+global.cursor = Sprite(Image("cursor.png"));
+global.cursor.SetOpacity(0);
+global.criadas = 0;
+global.digitando = 0;
+global.t = 0;
+global.pisca = 0;
+
+# Faíscas (as partículas do firehazard): nascem dentro do logo, sobem com
+# deriva lateral e apagam. Vida em quadros (o refresh do plymouth é 50 Hz)
+global.nf = 28;
+global.faisca = Image("faisca.png");
+fun nasce(i) {
+    global.fx[i] = global.ox + $lx + Math.Random() * $lw;
+    global.fy[i] = global.oy + $ly + $lh * (0.2 + Math.Random() * 0.8);
+    global.fvx[i] = (Math.Random() - 0.5) * 0.8;
+    global.fvy[i] = -0.6 - Math.Random() * 1.6;
+    global.fvida[i] = 40 + Math.Int(Math.Random() * 60);
+    global.fidade[i] = 0;
+}
+i = 0;
+while (i < global.nf) {
+    global.fs[i] = Sprite(global.faisca);
+    global.fs[i].SetOpacity(0);
+    nasce(i);
+    global.fidade[i] = Math.Int(Math.Random() * global.fvida[i]);   # já espalhadas
+    i = i + 1;
+}
+
+# Um • por caractere, cursor logo depois. Sprite criado fica (só some com
+# opacidade 0): apagar caractere reaproveita. Passou da caixa, para de crescer
+fun senha(prompt, n) {
+    v = n;
+    if (v > $max) v = $max;
+    while (global.criadas < v) {
+        global.balas[global.criadas] = Sprite(global.bala);
+        global.balas[global.criadas].SetPosition(global.ox + $senhax + global.criadas * $passo, global.oy + $senhay, 2);
+        global.criadas = global.criadas + 1;
+    }
+    i = 0;
+    while (i < global.criadas) {
+        if (i < v) global.balas[i].SetOpacity(1);
+        else global.balas[i].SetOpacity(0);
+        i = i + 1;
+    }
+    global.cursor.SetPosition(global.ox + $senhax + v * $passo, global.oy + $senhay, 3);
+    global.cursor.SetOpacity(1);
+    global.digitando = 1;
+    global.pisca = 0;   # digitou: cursor aceso, o blink recomeça
+}
+Plymouth.SetDisplayPasswordFunction(senha);
+
+# Enter: some o cursor, os • ficam enquanto o cryptsetup confere
+fun normal() {
+    global.digitando = 0;
+    global.cursor.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+fun quadro() {
+    global.t = global.t + 1;
+    global.pisca = global.pisca + 1;
+    # brasa respirando: seno lento + tremida aleatória
+    o = 0.30 + 0.22 * Math.Sin(global.t * 0.06) + Math.Random() * 0.14;
+    if (o < 0) o = 0;
+    global.brilho.SetOpacity(o);
+    # faíscas
+    i = 0;
+    while (i < global.nf) {
+        global.fidade[i] = global.fidade[i] + 1;
+        if (global.fidade[i] >= global.fvida[i]) nasce(i);
+        global.fx[i] = global.fx[i] + global.fvx[i] + (Math.Random() - 0.5) * 0.6;
+        global.fy[i] = global.fy[i] + global.fvy[i];
+        global.fs[i].SetPosition(Math.Int(global.fx[i]), Math.Int(global.fy[i]), 4);
+        global.fs[i].SetOpacity(1 - global.fidade[i] / global.fvida[i]);
+        i = i + 1;
+    }
+    # cursor piscando a ~520 ms
+    if (global.digitando) {
+        if (Math.Int(global.pisca / 26) - 2 * Math.Int(global.pisca / 52) == 0) global.cursor.SetOpacity(1);
+        else global.cursor.SetOpacity(0);
+    }
+}
+Plymouth.SetRefreshFunction(quadro);
+EOF
+echo "tela-disco: tema brasa (${W}x${H}) em $dir"
+
+# ---- Prévia: a tela com 9 caracteres digitados, cursor e faíscas espalhadas
+if [ "${1:-}" = previa ]; then
+    out=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/tela-disco.png
+    args=()
+    for i in $(seq 0 8); do args+=("$dir/bala.png" -geometry "+$((senhax + i * passo))+$senhay" -composite); done
+    args+=("$dir/cursor.png" -geometry "+$((senhax + 9 * passo))+$senhay" -composite)
+    args+=(\( "$dir/brilho.png" -channel A -evaluate multiply 0.45 +channel \) -geometry "+$lx+$ly" -composite)
+    for i in $(seq 1 22); do
+        fx=$((lx + RANDOM % lw)); fy=$((ly - 30 + RANDOM % (lh + 30)))
+        args+=(\( "$dir/faisca.png" -channel A -evaluate multiply "0.$((3 + RANDOM % 7))" +channel \) -geometry "+$fx+$fy" -composite)
+    done
+    magick "$dir/fundo.png" "${args[@]}" "$out"
+    echo "prévia: $out"
+fi

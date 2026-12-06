@@ -10,6 +10,7 @@ Dotfiles de uma máquina só: **Arch + Hyprland** (perfil `main`), com o tema **
 | Mexi no repo e quero só re-linkar os dotfiles | `~/dotfiles/install.sh` |
 | Trocar o visual | `modo desktop` / `modo terminal`; `WIN+T` escolhe cor, fonte, espaço, fundo, **prompt** (`pilulas` / `rainbow`) e **barra** (`solida` / `vidro` / `transparente`). Pelo terminal: `prompt rainbow`, `barra vidro` (sem argumento lista) |
 | Wallpaper novo | `WIN+T` → `fundo` → "+ adicionar wallpaper" (abre `~/Pictures/Wallpapers`: copie a imagem pra lá e escolha no mesmo seletor) |
+| Ver/regerar a tela da senha do disco | `tela-disco previa` (gera o tema `brasa` do plymouth e salva `~/Pictures/tela-disco.png`; vale no boot depois do `bootstrap.sh`) |
 | Ver a tela de login sem sair | `tela-login` (prévia em tela cheia, Ctrl+C sai; lê a config do repo) |
 | Na mão, quando precisar | `common/wireguard/install.sh`, `sudo bash common/keyboard/install.sh` |
 

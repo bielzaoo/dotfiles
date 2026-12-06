@@ -1,0 +1,100 @@
+# Gerado pelo `tela-disco` (1366x768): não editar à mão
+Window.SetBackgroundTopColor(0.118, 0.118, 0.180);
+Window.SetBackgroundBottomColor(0.118, 0.118, 0.180);
+
+# Tela centralizada, se o framebuffer não tiver o tamanho em que foi gerada
+fundo.image = Image("fundo.png");
+global.ox = Window.GetX() + Math.Int((Window.GetWidth() - fundo.image.GetWidth()) / 2);
+global.oy = Window.GetY() + Math.Int((Window.GetHeight() - fundo.image.GetHeight()) / 2);
+fundo.sprite = Sprite(fundo.image);
+fundo.sprite.SetPosition(global.ox, global.oy, 0);
+
+# Estado em global.*: dentro de função, atribuição sem o prefixo cria variável
+# local, e o sprite guardado nela morre no fim da chamada
+global.brilho = Sprite(Image("brilho.png"));
+global.brilho.SetPosition(global.ox + 449, global.oy + 200, 1);
+global.brilho.SetOpacity(0);
+global.bala = Image("bala.png");
+global.cursor = Sprite(Image("cursor.png"));
+global.cursor.SetOpacity(0);
+global.criadas = 0;
+global.digitando = 0;
+global.t = 0;
+global.pisca = 0;
+
+# Faíscas (as partículas do firehazard): nascem dentro do logo, sobem com
+# deriva lateral e apagam. Vida em quadros (o refresh do plymouth é 50 Hz)
+global.nf = 28;
+global.faisca = Image("faisca.png");
+fun nasce(i) {
+    global.fx[i] = global.ox + 449 + Math.Random() * 468;
+    global.fy[i] = global.oy + 200 + 144 * (0.2 + Math.Random() * 0.8);
+    global.fvx[i] = (Math.Random() - 0.5) * 0.8;
+    global.fvy[i] = -0.6 - Math.Random() * 1.6;
+    global.fvida[i] = 40 + Math.Int(Math.Random() * 60);
+    global.fidade[i] = 0;
+}
+i = 0;
+while (i < global.nf) {
+    global.fs[i] = Sprite(global.faisca);
+    global.fs[i].SetOpacity(0);
+    nasce(i);
+    global.fidade[i] = Math.Int(Math.Random() * global.fvida[i]);   # já espalhadas
+    i = i + 1;
+}
+
+# Um • por caractere, cursor logo depois. Sprite criado fica (só some com
+# opacidade 0): apagar caractere reaproveita. Passou da caixa, para de crescer
+fun senha(prompt, n) {
+    v = n;
+    if (v > 24) v = 24;
+    while (global.criadas < v) {
+        global.balas[global.criadas] = Sprite(global.bala);
+        global.balas[global.criadas].SetPosition(global.ox + 647 + global.criadas * 9, global.oy + 461, 2);
+        global.criadas = global.criadas + 1;
+    }
+    i = 0;
+    while (i < global.criadas) {
+        if (i < v) global.balas[i].SetOpacity(1);
+        else global.balas[i].SetOpacity(0);
+        i = i + 1;
+    }
+    global.cursor.SetPosition(global.ox + 647 + v * 9, global.oy + 461, 3);
+    global.cursor.SetOpacity(1);
+    global.digitando = 1;
+    global.pisca = 0;   # digitou: cursor aceso, o blink recomeça
+}
+Plymouth.SetDisplayPasswordFunction(senha);
+
+# Enter: some o cursor, os • ficam enquanto o cryptsetup confere
+fun normal() {
+    global.digitando = 0;
+    global.cursor.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+fun quadro() {
+    global.t = global.t + 1;
+    global.pisca = global.pisca + 1;
+    # brasa respirando: seno lento + tremida aleatória
+    o = 0.30 + 0.22 * Math.Sin(global.t * 0.06) + Math.Random() * 0.14;
+    if (o < 0) o = 0;
+    global.brilho.SetOpacity(o);
+    # faíscas
+    i = 0;
+    while (i < global.nf) {
+        global.fidade[i] = global.fidade[i] + 1;
+        if (global.fidade[i] >= global.fvida[i]) nasce(i);
+        global.fx[i] = global.fx[i] + global.fvx[i] + (Math.Random() - 0.5) * 0.6;
+        global.fy[i] = global.fy[i] + global.fvy[i];
+        global.fs[i].SetPosition(Math.Int(global.fx[i]), Math.Int(global.fy[i]), 4);
+        global.fs[i].SetOpacity(1 - global.fidade[i] / global.fvida[i]);
+        i = i + 1;
+    }
+    # cursor piscando a ~520 ms
+    if (global.digitando) {
+        if (Math.Int(global.pisca / 26) - 2 * Math.Int(global.pisca / 52) == 0) global.cursor.SetOpacity(1);
+        else global.cursor.SetOpacity(0);
+    }
+}
+Plymouth.SetRefreshFunction(quadro);

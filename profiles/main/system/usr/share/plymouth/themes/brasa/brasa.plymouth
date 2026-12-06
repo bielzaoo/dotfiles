@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=brasa
+Description=Logo ASCII no fogo do firehazard + caixa da senha do LUKS (gerado pelo tela-disco)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/brasa
+ScriptFile=/usr/share/plymouth/themes/brasa/brasa.script
