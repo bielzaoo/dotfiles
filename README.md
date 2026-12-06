@@ -9,7 +9,7 @@ Dotfiles de uma máquina só: **Arch + Hyprland** (perfil `main`), com o tema **
 | **Arch recém-instalado** (ou conferir/reaplicar tudo) | `~/dotfiles/profiles/main/bootstrap.sh` (`-n` = ensaio, só mostra) |
 | Mexi no repo e quero só re-linkar os dotfiles | `~/dotfiles/install.sh` |
 | Trocar o visual | `modo desktop` / `modo terminal`, `WIN+T` |
-| Na mão, quando precisar | `common/qemu/install.sh`, `common/wireguard/install.sh`, `sudo bash common/keyboard/install.sh` |
+| Na mão, quando precisar | `common/wireguard/install.sh`, `sudo bash common/keyboard/install.sh` |
 
 O `bootstrap.sh` é o ponto de entrada e chama os outros na ordem: pacotes (`pacotes.txt` + `pacotes-aur.txt`) → `/etc` (`system/`) → `install.sh` → hardening (playbook no `~/brain`) → serviços. O `install.sh` linka `common/` + `profiles/main/` com GNU Stow e roda o `setup.sh` (tema, apps padrão, Firefox) e o `ssh-agent`. Ninguém precisa rodar o `setup.sh` sozinho.
 
@@ -21,11 +21,10 @@ Depois do bootstrap: reiniciar. Ainda na mão: fontes Cozette/Spleen (`profiles/
 ├── common/               → peças independentes do Hyprland
 │   ├── ssh-agent/        → agente via systemd --user (rodado pelo install.sh)
 │   ├── webapps/          → sites como apps (WhatsApp, Claude) com ícone e janela próprios
-│   ├── qemu/             → QEMU/KVM + libvirt + firewall (na mão)
 │   ├── wireguard/        → túnel WireGuard no boot (na mão)
 │   └── keyboard/         → ThinkPad br: tecla "/?" no lugar do Ctrl direito, via hwdb (na mão)
 ├── profiles/main/        → Arch + Hyprland: bootstrap.sh, setup.sh, pacotes, system/ e um pacote de stow por app
-└── extras/               → não vira symlink: modelo do ~/.ssh/config e ajustes de LazyVim pra outra máquina
+└── extras/ssh/           → modelo do ~/.ssh/config (não vira symlink, copia na mão)
 ```
 
 Pasta com `install.sh` dentro de `common/` é instalador, não pacote de stow.
@@ -125,24 +124,9 @@ Resolve o **"Repository not found"** que aparece com mais de uma chave carregada
 
 Pra testar: `ssh -T git@github.com` tem que responder `Hi bielzaoo!`, e `ssh -G github.com | grep identit` mostra qual chave vai ser usada.
 
-## QEMU/KVM
+## VMs (QEMU/KVM)
 
-Setup completo de virtualização — instala e libera a rede das VMs no firewall de uma vez, sem precisar do resto dos dotfiles:
-
-```bash
-bash ~/dotfiles/common/qemu/install.sh
-```
-
-O que ele faz (idempotente, precisa de sudo):
-
-- Instala `qemu-desktop` + `libvirt` + `virt-manager` (+ `virt-viewer`, `dnsmasq`, `edk2-ovmf` pra UEFI, `swtpm` pra TPM).
-- Habilita e inicia o `libvirtd.service`.
-- Adiciona seu usuário aos grupos `libvirt` e `kvm` (precisa logout/login pra valer).
-- Ativa e marca como autostart a rede NAT padrão do libvirt (`virbr0`).
-- Libera `virbr0` no firewall — é essa liberação que resolve o problema clássico de VM sem internet até mexer no firewall na mão:
-  - **firewalld**: recarrega o firewalld (pra ele enxergar a zona `libvirt` recém-instalada) e garante a `virbr0` nessa zona.
-  - **UFW**: `ufw allow in on virbr0` + `ufw route allow in on virbr0`.
-  - **nftables puro**: só confere o `/etc/nftables.conf` e avisa o que falta.
+Pacotes (`qemu-desktop`, `libvirt`, `virt-manager`, `dnsmasq`, `edk2-ovmf`, `swtpm`) no `pacotes.txt`, `libvirtd` no `servicos.txt`, regras da `virbr0` no `nftables.conf`. O `bootstrap.sh` põe o usuário nos grupos `libvirt`/`kvm` (vale no próximo login) e liga o autostart da rede `default`.
 
 ## WireGuard
 
@@ -178,15 +162,3 @@ webapp sync     # cria todos os da lista ~/.config/webapps/list (versionada aqui
 Por que não o "Instalar app" do Chrome: no Wayland a janela de um `--app=URL` ignora o `--class`, e o Chrome dá a ela o app_id `chrome-<host>_<caminho>-Default` (ex.: `chrome-web.whatsapp.com__-Default`). Se não existir um `.desktop` com esse nome, o Hyprland/waybar não sabe de quem é a janela e agrupa com o Chrome, com o ícone do Chrome, como se fosse uma aba. O script cria o `.desktop` exatamente com esse nome (testado no Chrome 156). Os web apps usam o perfil `Default` do Chrome, então os logins são os mesmos do navegador.
 
 Pra adicionar um de vez, ponha uma linha no `common/webapps/.config/webapps/list` e rode `webapp sync`. O ícone padrão é `site`, o oficial: baixa o `/apple-touch-icon.png` do próprio site (o ícone de quando você "instala" o site no celular; quase todo site tem, e ele passa até quando o site bloqueia o `curl` na página), confere se é PNG mesmo e guarda em `~/.local/share/icons/webapps/`.
-
-## LazyVim (extras)
-
-O `main` já tem o LazyVim completo em `profiles/main/nvim/`. Isto aqui é pra outra máquina com LazyVim instalado à mão: só os ajustes, em `extras/lazyvim/`, no mesmo caminho do `~/.config/nvim`. Depois de instalar o LazyVim:
-
-```bash
-cp -r ~/dotfiles/extras/lazyvim/lua ~/.config/nvim/
-```
-
-- `lua/plugins/colorscheme.lua`: [vantablack.nvim](https://github.com/bjarneo/vantablack.nvim), fundo `#0d0d0d`, igual ao `vantablack.conf` do kitty e do tmux. (O Catppuccin com fundo preto que tinha aqui antes está no histórico do git.)
-
-`extras/` fica fora de `common/` e `profiles/` de propósito: não é pacote do stow, então nada ali vira symlink na home.

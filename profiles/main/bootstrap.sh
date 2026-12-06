@@ -110,6 +110,19 @@ while read -r escopo unit; do
     fi
 done < "$dir/servicos.txt"
 
+passo "VMs (libvirt)"
+# virt-manager sem pedir senha: usuário nos grupos libvirt e kvm (vale no
+# próximo login). Rede NAT das VMs (virbr0) sobe sozinha no boot; o firewall
+# dela já está no nftables.conf.
+for g in libvirt kvm; do
+    id -nG | grep -qw "$g" && continue
+    echo "entrando no grupo $g"
+    [ $seco -eq 1 ] || sudo usermod -aG "$g" "$USER"
+done
+if [ $seco -eq 0 ] && command -v virsh >/dev/null; then
+    sudo virsh net-autostart default >/dev/null
+fi
+
 passo "Conferir"
 mountpoint -q /.snapshots || echo "AVISO: /.snapshots não montado; o snapper precisa do @snapshots flat (brain: workstation/snapshots/README.md)"
 echo "Fora do pacman, na mão: $dir/manuais.md"
