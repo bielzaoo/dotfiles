@@ -24,6 +24,38 @@ gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
 # e aponta o icon-theme pra ele (ver ~/.local/bin/pastas; trocar: `pastas <cor>`)
 "$HOME/.local/bin/pastas" grey
 
+# GTK3/GTK4 pelo X11 (XWayland: virt-manager, remote-viewer...) não leem o
+# gsettings, só o settings.ini, e sem ele abriam claros. Mesmo tema e ícones.
+icones=$(gsettings get org.gnome.desktop.interface icon-theme | tr -d "'")
+for v in 3.0 4.0; do
+    mkdir -p "$HOME/.config/gtk-$v"
+    {
+        echo "[Settings]"
+        [ "$v" = 3.0 ] && echo "gtk-theme-name=Adwaita-dark"
+        echo "gtk-application-prefer-dark-theme=1"
+        echo "gtk-icon-theme-name=$icones"
+    } >"$HOME/.config/gtk-$v/settings.ini"
+done
+
+# Bitwarden: não segue o sistema, o tema é preferência dele (data.json, que só
+# existe depois do 1º login). Com o app fechado, porque ele reescreve o arquivo
+# ao sair; backup em data.json.bak-setup.
+bw="$HOME/.config/Bitwarden/data.json"
+if [ -f "$bw" ] && ! pgrep -f '^[^ ]*electron[0-9]* /usr/lib/bitwarden/' >/dev/null; then
+    python3 - "$bw" <<'PY'
+import json, shutil, sys
+p = sys.argv[1]
+d = json.load(open(p))
+if d.get("global_theming_selection") != "dark":
+    shutil.copy2(p, p + ".bak-setup")
+    d["global_theming_selection"] = "dark"
+    json.dump(d, open(p, "w"))
+    print("  Bitwarden: tema escuro")
+PY
+elif [ -f "$bw" ]; then
+    echo "  aviso: Bitwarden aberto, tema escuro fica pra próxima (feche e rode o setup.sh)" >&2
+fi
+
 # Firefox: Betterfox + overrides no user.js do perfil padrão e o chrome/
 # (userChrome.css) linkado nele. O nome da pasta do perfil é aleatório, por
 # isso não dá pra linkar pelo stow. Vale no próximo start do Firefox.
