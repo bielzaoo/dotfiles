@@ -2,7 +2,9 @@
 # do console (black, blue, lightblue...), trocadas pela paleta Mocha pelo
 # vtrgb.service (/etc/vtrgb): black = base, blue = blue, magenta = mauve,
 # lightmagenta = pink, gray = subtext1, white = text, darkgray = surface2,
-# lightred = peach (cor 9, só pro fogo ter o degradê red -> peach -> yellow).
+# e três cores reservadas pro fogo, no tom do firehazard do smear-cursor.nvim
+# (#ff4000 apagando no fundo): lightred = #ff4000, lightyellow = brasa (60%),
+# lightcyan = cinza (30%). Nos TTYs, texto nessas 3 cores sai nesses tons.
 # Prévia sem sair da sessão: `tela-login` (abre este arquivo no --mock, com a
 # paleta do vtrgb, em tela cheia; sai com Ctrl+C).
 
@@ -43,8 +45,8 @@ input = "white"
 action = "darkgray"
 button = "lightmagenta"
 
-# Fogo estilo DOOM atrás da caixa (o "firehazard" da tela de login): base red,
-# meio peach, pontas yellow. height 4 = chamas até ~1/3 da tela (6 cobre tudo).
+# Fogo estilo DOOM atrás da caixa, no tom do firehazard: base #ff4000, esfria
+# pra brasa e some em cinza nas pontas. height 4 = chamas até ~1/3 da tela (6 cobre tudo).
 # F4 troca na hora (fogo / matrix / nada).
 [background]
 kind = "doom"
@@ -53,6 +55,6 @@ fps = 30
 [background.doom]
 height = 4
 spread = 2
-bottom_color = "red"
-middle_color = "lightred"
-top_color = "yellow"
+bottom_color = "lightred"
+middle_color = "lightyellow"
+top_color = "lightcyan"
