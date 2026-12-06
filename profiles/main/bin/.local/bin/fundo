@@ -2,12 +2,20 @@
 # Wallpaper gerado com dados reais da máquina, na paleta e fonte ativas do
 # kitty (mesma fonte da verdade do repinta). Precisa do imagemagick com pango.
 #
-#   fundo          lista os modos (* = ativo), como cor/fonte/espaco
+#   fundo          lista as opções do modo ativo (* = ativa), como cor/fonte/espaco
+#   fundo grade    grade de pontos (Desktop Mode)
 #   fundo boot     POST de BIOS + log do systemd + protection rings do x86
 #   fundo panic    kernel panic (pros dias ruins)
 #   fundo liso     cor sólida do fundo da paleta
-#   fundo regera   regera no modo gravado (default: boot), sem aplicar
-#   fundo previas  gera um PNG por modo em ~/.cache/fundo e lista os caminhos
+#   fundo <imagem> wallpaper seu: qualquer .png/.jpg/.webp (os da pasta
+#                  ~/Pictures/Wallpapers aparecem na lista e no seletor)
+#   fundo pasta    abre ~/Pictures/Wallpapers no Nautilus: copiar a imagem pra
+#                  lá e ela já aparece no `tema fundo`
+#   fundo regera   regera a escolha gravada do modo ativo, sem aplicar
+#   fundo previas  gera um PNG por opção em ~/.cache/fundo e lista os caminhos
+#
+# Cada modo do tema guarda a própria escolha: Desktop em fundo-desktop-atual
+# (default grade), Terminal em fundo-modo-atual (default boot).
 #   fundo toca     aplica no awww: o log aparece linha a linha uma vez e fica
 #                  o cursor piscando (`fundo toca final` pula direto pro fim)
 #   fundo plymouth tema ring0 do plymouth (a tela da senha do LUKS: o mesmo
@@ -48,29 +56,47 @@ toca() {
     rm -f "$pid"
 }
 
-modos="boot panic liso"
-atual=$(cat "$sessao/fundo-modo-atual" 2>/dev/null || echo boot)
+pasta="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Wallpapers"
+imagens() {
+    find "$pasta" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' \
+        -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | sort
+}
+if [ "$(basename "$(readlink "$HOME/.config/tema/modo-atual.conf" 2>/dev/null)" .conf)" = desktop ]; then
+    modos="grade"; estado="$sessao/fundo-desktop-atual"; padrao=grade
+else
+    modos="boot panic liso"; estado="$sessao/fundo-modo-atual"; padrao=boot
+fi
+atual=$(cat "$estado" 2>/dev/null || echo "$padrao")
+case "$atual" in /*) [ -f "$atual" ] || atual=$padrao ;; esac   # imagem apagada
+grava() { [ -n "$FUNDO_SAIDA" ] || echo "$1" >"$estado"; }
+
 case "$1" in
-    "") for m in $modos; do [ "$m" = "$atual" ] && echo "* $m" || echo "  $m"; done; exit 0 ;;
-    regera) modo=$atual; set -- ;;
+    "") { for m in $modos; do echo "$m"; done; imagens; } | while IFS= read -r m; do
+            [ "$m" = "$atual" ] && echo "* $m" || echo "  $m"; done
+        exit 0 ;;
+    pasta) mkdir -p "$pasta"; setsid -f nautilus "$pasta" >/dev/null 2>&1; exit 0 ;;
+    regera) modo=$atual; case "$modo" in /*) img=$modo; modo=imagem ;; esac; set -- ;;
     toca) toca "$2"; exit 0 ;;
     plymouth) # tema do plymouth (tela do LUKS) no system/ do dotfiles, ou em $2
         modo=plymouth
         dest=${2:-$(dirname "$(readlink -f "$0")")/../../../system/usr/share/plymouth/themes/ring0}
         mkdir -p "$dest"; dest=$(cd "$dest" && pwd)
         saida="$dest/fundo.png"; FUNDO_SAIDA=$saida; set -- ;;
-    boot | panic | liso) modo=$1; [ -n "$FUNDO_SAIDA" ] || echo "$modo" >"$sessao/fundo-modo-atual" ;;
-    grade) modo=grade ;;  # wallpaper do Desktop Mode (grade de pontos); não entra
-                          # no rodízio do `tema fundo` nem persiste em fundo-modo-atual,
-                          # pra não pisar na escolha do Terminal Mode
-    previas) # um PNG por modo, na paleta atual, pro quick look do seletor
+    boot | panic | liso | grade) modo=$1; grava "$modo" ;;
+    previas) # um PNG por modo gerado, na paleta atual, pro quick look do
+             # seletor; as imagens da pasta são a própria prévia
         cache="${XDG_CACHE_HOME:-$HOME/.cache}/fundo"
         mkdir -p "$cache"
         for m in $modos; do FUNDO_SAIDA="$cache/$m.png" "$0" "$m" >/dev/null & done
         wait
         for m in $modos; do echo "$cache/$m.png"; done
+        imagens
         exit 0 ;;
-    *) echo "fundo: '$1' não existe (rode sem argumento p/ listar)" >&2; exit 1 ;;
+    *) if [ -f "$1" ]; then
+           img=$(realpath "$1"); modo=imagem; grava "$img"
+       else
+           echo "fundo: '$1' não existe (rode sem argumento p/ listar)" >&2; exit 1
+       fi ;;
 esac
 
 val() { awk -v k="$1" '$1 == k { $1 = ""; sub(/^ +/, ""); print; exit }' "$2"; }
@@ -104,6 +130,13 @@ aplica() {
 
 if [ "$modo" = liso ]; then
     magick -size "$res" "xc:$bg" "$saida"
+    [ -n "$FUNDO_SAIDA" ] || rm -f "$intro" "$cursor"
+    aplica "$1"; exit
+fi
+
+# Imagem do usuário: preenche a tela (corta o que sobra, centrado)
+if [ "$modo" = imagem ]; then
+    magick "$img" -auto-orient -resize "${res}^" -gravity center -extent "$res" "PNG24:$saida"
     [ -n "$FUNDO_SAIDA" ] || rm -f "$intro" "$cursor"
     aplica "$1"; exit
 fi

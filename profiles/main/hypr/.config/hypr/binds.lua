@@ -99,7 +99,15 @@ local function zoom(mult)
 end
 hl.bind("CTRL + " .. mainMod .. " + mouse_up",   zoom(passo), { desc = "Zoom: aproximar" })
 hl.bind("CTRL + " .. mainMod .. " + mouse_down", zoom(1 / passo), { desc = "Zoom: afastar" })
-hl.bind("CTRL + " .. mainMod .. " + 0", function() hl.config({ cursor = { zoom_factor = 1 } }) end, { desc = "Zoom: resetar" })
+local function zoom_reset() hl.config({ cursor = { zoom_factor = 1 } }) end
+hl.bind("CTRL + " .. mainMod .. " + 0", zoom_reset, { desc = "Zoom: resetar" })
+-- Teclado, como no Omarchy: CTRL + WIN + Z soma 1x por toque (1x -> 2x -> 3x),
+-- CTRL + WIN + ALT + Z volta pra 1x
+hl.bind("CTRL + " .. mainMod .. " + Z", function()
+    local z = tonumber(hl.get_config("cursor.zoom_factor")) or 1
+    hl.config({ cursor = { zoom_factor = math.min(math.floor(z) + 1, 10) } })
+end, { desc = "Zoom: +1x" })
+hl.bind("CTRL + ALT + " .. mainMod .. " + Z", zoom_reset, { desc = "Zoom: voltar pra 1x" })
 
 -- Move/resize windows with mainMod + LMB/RMB and dragging
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true, desc = "Arrastar janela" })

@@ -1,7 +1,8 @@
 #
 # ~/.bashrc  (dotfiles: profiles/main/bash)
 #
-# O /etc/bash.bashrc já carrega o bash-completion. Cores do prompt e do fzf são
+# O /etc/bash.bashrc já carrega o bash-completion (pacote no pacotes.txt; sem
+# ele não há Tab de comando/opção). Cores do prompt e do fzf são
 # ANSI puras, então seguem o rodízio de `cor` sem gerar nada.
 
 # If not running interactively, don't do anything

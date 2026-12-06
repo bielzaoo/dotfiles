@@ -9,6 +9,7 @@ Dotfiles de uma máquina só: **Arch + Hyprland** (perfil `main`), com o tema **
 | **Arch recém-instalado** (ou conferir/reaplicar tudo) | `~/dotfiles/profiles/main/bootstrap.sh` (`-n` = ensaio, só mostra) |
 | Mexi no repo e quero só re-linkar os dotfiles | `~/dotfiles/install.sh` |
 | Trocar o visual | `modo desktop` / `modo terminal`, `WIN+T` |
+| Wallpaper novo | `WIN+T` → `fundo` → "+ adicionar wallpaper" (abre `~/Pictures/Wallpapers`: copie a imagem pra lá e escolha no mesmo seletor) |
 | Na mão, quando precisar | `common/wireguard/install.sh`, `sudo bash common/keyboard/install.sh` |
 
 O `bootstrap.sh` é o ponto de entrada e chama os outros na ordem: pacotes (`pacotes.txt` + `pacotes-aur.txt`) → `/etc` (`system/`) → `install.sh` → hardening (playbook no `~/brain`) → serviços. O `install.sh` linka `common/` + `profiles/main/` com GNU Stow e roda o `setup.sh` (tema, apps padrão, Firefox) e o `ssh-agent`. Ninguém precisa rodar o `setup.sh` sozinho.

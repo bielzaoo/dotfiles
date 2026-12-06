@@ -546,9 +546,13 @@ theme[process_mid]="$aviso"
 theme[process_end]="$numero"
 EOF
 btopconf="$HOME/.config/btop/btop.conf"
+if [ "$modo" = desktop ]; then bt=tema-atual; else bt=Default; fi
 if [ -f "$btopconf" ]; then
-    if [ "$modo" = desktop ]; then bt=tema-atual; else bt=Default; fi
     sed -i "s|^color_theme = .*|color_theme = \"$bt\"|" "$btopconf"
+else
+    # Instalação nova: sem o conf, o btop abria no Default (preto). Ele lê só
+    # esta linha, completa o resto com o padrão e regrava o arquivo ao sair.
+    printf 'color_theme = "%s"\n' "$bt" >"$btopconf"
 fi
 
 # --- Nautilus (e demais apps libadwaita/GTK4): só as cores-base, sem tema
@@ -722,12 +726,10 @@ fi
 # = grade de pontos (fixa do modo). Terminal Mode = o fundo escolhido no `tema
 # fundo` (boot/panic/liso), regerado pra pegar kernel/services novos.
 h "$bg" >"$HOME/.config/session/fundo-atual"
-if [ "$modo" = desktop ]; then
-    fundo grade >/dev/null 2>&1 || true
-else
-    fundo regera >/dev/null 2>&1 || true
-    fundo previas >/dev/null 2>&1 &   # cache do seletor (só vale no Terminal Mode)
-fi
+# O `fundo` guarda a escolha de cada modo (grade/imagem no Desktop,
+# boot/panic/liso/imagem no Terminal) e o regera usa a do modo ativo.
+fundo regera >/dev/null 2>&1 || true
+fundo previas >/dev/null 2>&1 &   # cache das prévias do seletor
 
 # --- Recarrega o que estiver de pé
 pkill -USR1 -x kitty || true

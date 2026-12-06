@@ -6,18 +6,27 @@
 dm() { vicinae dmenu -n "$1" -p "$1" --no-section --no-quick-look -W 360 -H "$2"; }
 eixo=${1:-$(printf '%s\n' cor fonte espaco fundo | dm tema 260)} || exit 0
 case "$eixo" in cor|fonte|espaco|fundo) ;; *) exit 0 ;; esac
-# fundo: a lista são as prévias (caminhos de PNG), que o Vicinae mostra no
-# quick look ao lado; escolhida, vira o nome do modo. Prévias do cache (o
-# repinta regera a cada cor/fonte), geradas na hora só se faltar alguma
+# fundo: a lista são caminhos de imagem, que o Vicinae mostra no quick look ao
+# lado: as prévias dos modos gerados (cache que o repinta regera a cada
+# cor/fonte; geradas na hora só se faltar alguma) e as imagens de
+# ~/Pictures/Wallpapers. A 1ª linha abre essa pasta pra pôr wallpaper novo.
 if [ "$eixo" = fundo ]; then
     cache="${XDG_CACHE_HOME:-$HOME/.cache}/fundo"
+    novo="+ adicionar wallpaper (abre a pasta, copie a imagem pra lá)"
     atual=$(fundo | sed -n 's/^\* //p')
-    lista=$(fundo | while read -r m; do echo "$cache/${m#\* }.png"; done)
-    for f in $lista; do [ -f "$f" ] || { lista=$(fundo previas); break; }; done
-    png=$(echo "$lista" | vicinae dmenu -n fundo -p "fundo (atual: $atual)" \
-        --no-section --no-metadata -W 900 -H 520) || exit 0
-    [ -n "$png" ] && exec fundo "$(basename "$png" .png)"
-    exit 0
+    lista=$(fundo | while IFS= read -r m; do
+        m=${m#[* ] }
+        case "$m" in /*) echo "$m" ;; *) echo "$cache/$m.png" ;; esac
+    done)
+    echo "$lista" | while IFS= read -r f; do [ -f "$f" ] || exit 1; done || fundo previas >/dev/null
+    esc=$(printf '%s\n%s\n' "$novo" "$lista" | vicinae dmenu -n fundo \
+        -p "fundo (atual: $(basename "$atual"))" --no-section --no-metadata -W 900 -H 520) || exit 0
+    case "$esc" in
+        "") exit 0 ;;
+        "$novo") exec fundo pasta ;;
+        "$cache"/*) exec fundo "$(basename "$esc" .png)" ;;
+        *) exec fundo "$esc" ;;
+    esac
 fi
 preset=$("$eixo" | dm "$eixo" 260) || exit 0
 preset=${preset#[* ] }
