@@ -8,7 +8,7 @@ Dotfiles de uma máquina só: **Arch + Hyprland** (perfil `main`), com o tema **
 |---|---|
 | **Arch recém-instalado** (ou conferir/reaplicar tudo) | `~/dotfiles/profiles/main/bootstrap.sh` (`-n` = ensaio, só mostra) |
 | Mexi no repo e quero só re-linkar os dotfiles | `~/dotfiles/install.sh` |
-| Trocar o visual | `modo desktop` / `modo terminal`, `WIN+T` |
+| Trocar o visual | `modo desktop` / `modo terminal`; `WIN+T` escolhe cor, fonte, espaço, fundo, **prompt** (`pilulas` / `rainbow`) e **barra** (`solida` / `vidro` / `transparente`). Pelo terminal: `prompt rainbow`, `barra vidro` (sem argumento lista) |
 | Wallpaper novo | `WIN+T` → `fundo` → "+ adicionar wallpaper" (abre `~/Pictures/Wallpapers`: copie a imagem pra lá e escolha no mesmo seletor) |
 | Na mão, quando precisar | `common/wireguard/install.sh`, `sudo bash common/keyboard/install.sh` |
 

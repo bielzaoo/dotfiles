@@ -1,7 +1,8 @@
 # Prompt do Desktop Mode: pílulas à la powerline (meias-luas, como a waybar e o
 # tmux do modo). Cores = Catppuccin Mocha em hex (a paleta do Desktop é fixa).
 # O Terminal Mode segue o starship.toml (ANSI, sem glifo de powerline).
-# O repinta aponta ~/.config/tema/starship-atual.toml pro arquivo do modo.
+# Preset `pilulas` do eixo `prompt` (WIN+T): o repinta aponta
+# ~/.config/tema/starship-atual.toml pro prompt-atual.toml no Desktop Mode.
 #
 # Linha 1:  (󰣇 ~/b/notes/raw)  ( main !1 ?1)      2s        ( 16:46)
 # Linha 2:  ›           <- o comando sempre começa na coluna 0

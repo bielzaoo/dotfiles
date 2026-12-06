@@ -39,6 +39,16 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- waybar de vidro (`barra vidro`): desfoca o wallpaper atrás da barra. Só
+-- aparece com fundo translúcido; ignore_alpha deixa a área 100% transparente
+-- (fora dos módulos, no preset `transparente`) sem borrão
+hl.layer_rule({
+    name         = "waybar-vidro",
+    match        = { namespace = "^waybar$" },
+    blur         = true,
+    ignore_alpha = 0.2,
+})
+
 -- Layer rules also return a handle.
 -- local overlayLayerRule = hl.layer_rule({
 --     name  = "no-anim-overlay",

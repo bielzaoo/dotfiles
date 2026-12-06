@@ -1,0 +1,10 @@
+/* Barra transparente: sem fundo nem linha, os módulos flutuam sobre o
+ * wallpaper. Texto com sombra pra continuar legível em wallpaper claro.
+ * Preset `transparente` do eixo `barra` (WIN+T). */
+window#waybar {
+    background: transparent;
+    border-bottom: none;
+}
+window#waybar > box {
+    text-shadow: 0 1px 3px alpha(@barra, 0.9);
+}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Presets default do rodízio (modo/cor/fonte/espaco) quando ainda não há um ativo.
+# Presets default do rodízio (modo/cor/fonte/espaco/prompt/barra) quando ainda não há um ativo.
 # Os symlinks *-atual são estado local, fora do git (ver .gitignore).
 padrao() { [ -e "$1/$2" ] || ln -sfn "$3" "$1/$2"; }
 padrao "$HOME/.config/kitty" fonte-atual.conf  fonts/cozette.conf
@@ -7,6 +7,8 @@ padrao "$HOME/.config/tema"  cor-atual.conf    paletas/vga.conf
 # Desktop Mode (Catppuccin Mocha) é o padrão; `modo terminal` volta pro retrô
 padrao "$HOME/.config/tema"  modo-atual.conf   modos/desktop.conf
 padrao "$HOME/.config/hypr"  espaco-atual.lua  espacos/justo.lua
+padrao "$HOME/.config/tema"  prompt-atual.toml prompts/pilulas.toml
+padrao "$HOME/.config/waybar" barra-atual.css  barras/solida.css
 
 # Gera o tema de todo o desktop (kitty, hypr, waybar, mako, hyprlock, Vicinae,
 # nvim...) a partir do modo e da paleta ativos

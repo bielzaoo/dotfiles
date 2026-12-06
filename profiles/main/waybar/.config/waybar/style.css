@@ -1,4 +1,7 @@
 /* Barra = cores/fonte (tema-atual.css) + forma do modo (forma-atual.css), os
- * dois gerados/apontados pelo `repinta`. A forma vem de formas/<modo>.css. */
+ * dois gerados/apontados pelo `repinta`. A forma vem de formas/<modo>.css.
+ * Por último o fundo (barra-atual.css -> barras/<preset>.css, eixo `barra`
+ * do WIN+T): sólida, vidro ou transparente. */
 @import "tema-atual.css";
 @import "forma-atual.css";
+@import "barra-atual.css";

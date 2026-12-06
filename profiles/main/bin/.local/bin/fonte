@@ -5,14 +5,18 @@
 #   cor    -> ~/.config/tema/paletas/  paleta do Terminal Mode (repinta)
 #   fonte  -> ~/.config/kitty/fonts/   fonte do Terminal Mode (repinta)
 #   espaco -> ~/.config/hypr/espacos/  gaps do Terminal Mode (hyprctl reload)
+#   prompt -> ~/.config/tema/prompts/  prompt do Desktop Mode: pilulas | rainbow
+#   barra  -> ~/.config/waybar/barras/ fundo da waybar: solida | vidro | transparente
 # No Desktop Mode cor/fonte/espaco são fixos do modo: a troca fica guardada e
-# vale quando voltar pro Terminal Mode.
+# vale quando voltar pro Terminal Mode. O prompt é só do Desktop Mode.
 # Sem argumento lista as opções (* = ativa).
 cmd=$(basename "$0")
 case "$cmd" in
     modo)   dir="$HOME/.config/tema";  sub=modos;   link=modo-atual.conf;   ext=conf ;;
     cor)    dir="$HOME/.config/tema";  sub=paletas; link=cor-atual.conf;    ext=conf ;;
     espaco) dir="$HOME/.config/hypr";  sub=espacos; link=espaco-atual.lua;  ext=lua ;;
+    prompt) dir="$HOME/.config/tema";  sub=prompts; link=prompt-atual.toml; ext=toml ;;
+    barra)  dir="$HOME/.config/waybar"; sub=barras; link=barra-atual.css;   ext=css ;;
     *)      dir="$HOME/.config/kitty"; sub=fonts;   link=fonte-atual.conf;  ext=conf ;;
 esac
 atual=$(basename "$(readlink "$dir/$link")" ".$ext")
@@ -29,11 +33,17 @@ fi
 ln -sfn "$sub/$1.$ext" "$dir/$link"
 case "$cmd" in
     espaco) hyprctl reload >/dev/null ;;
+    # o starship-atual do Desktop aponta pro prompt-atual: vale no próximo prompt
+    prompt) ;;
+    barra)  pgrep -x waybar >/dev/null && pkill -USR2 -x waybar ;;
     *)      "$(dirname "$0")/repinta" >/dev/null ;;
 esac
 echo "$cmd: $atual -> $1"
 modo=$(basename "$(readlink "$HOME/.config/tema/modo-atual.conf")" .conf)
-if [ "$cmd" != modo ] && [ "$modo" = desktop ]; then
+if [ "$cmd" = prompt ] && [ "$modo" != desktop ]; then
+    echo "  (Terminal Mode ativo: o prompt vale no Desktop Mode, com \`modo desktop\`)"
+fi
+if [ "$cmd" != modo ] && [ "$cmd" != prompt ] && [ "$cmd" != barra ] && [ "$modo" = desktop ]; then
     echo "  (Desktop Mode ativo: vale quando voltar pro Terminal Mode, com \`modo terminal\`)"
 fi
 exit 0

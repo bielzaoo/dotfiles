@@ -1,0 +1,7 @@
+/* Barra de vidro: o fundo da barra a 55% e o Hyprland desfoca o wallpaper
+ * atrás (layer rule "waybar-vidro" no rules.lua + blur ligado na forma do
+ * Desktop Mode). Preset `vidro` do eixo `barra` (WIN+T). */
+window#waybar {
+    background: alpha(@barra, 0.55);
+    border-bottom: 1px solid alpha(@fg, 0.06);
+}
