@@ -56,3 +56,7 @@ padrao_app org.pwmt.zathura-pdf-mupdf.desktop $(mimes org.pwmt.zathura-pdf-mupdf
 padrao_app swayimg.desktop $(mimes swayimg.desktop)
 padrao_app mpv.desktop $(mimes mpv.desktop)
 padrao_app org.gnome.Nautilus.desktop inode/directory
+
+# Web apps (WhatsApp, Claude...) da lista ~/.config/webapps/list, no Chrome.
+# Baixa o ícone de cada site: sem rede só avisa, rode `webapp sync` depois.
+"$HOME/.local/bin/webapp" sync || echo "  aviso: webapp sync falhou (sem rede?); rode depois" >&2

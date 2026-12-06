@@ -150,7 +150,7 @@ No layout `br(thinkpad)` a tecla "/?" fica no Ctrl direito: o layout troca o sí
 
 ## Web apps (sites como apps)
 
-`common/webapps/.local/bin/webapp` transforma um site num app: janela própria do Chrome (sem abas nem barra de endereço), ícone próprio e item próprio no menu e na dock. Usa o `google-chrome` (AUR, no `pacotes-aur.txt`); o `chromium` é só reserva. `WEBAPP_BROWSER=...` força um.
+`common/webapps/.local/bin/webapp` transforma um site num app: janela própria do Chrome (sem abas nem barra de endereço), ícone próprio e item próprio no menu e na dock. Usa o Chrome (`google-chrome` do AUR, comando `google-chrome-stable`); o `chromium` é só reserva. O `setup.sh` roda o `webapp sync`. `WEBAPP_BROWSER=...` força um.
 
 ```bash
 webapp add "WhatsApp" https://web.whatsapp.com/           # ícone oficial, baixado do próprio site (padrão)

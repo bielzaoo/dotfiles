@@ -24,8 +24,9 @@ APPS="$HOME/.local/share/applications"
 ICONS="$HOME/.local/share/icons/webapps"
 LIST="$HOME/.config/webapps/list"
 
-# Chrome (google-chrome, AUR) em todos os perfis; Chromium só de reserva. WEBAPP_BROWSER força outro.
-for BROWSER in "${WEBAPP_BROWSER:-}" google-chrome chromium; do
+# Chrome (pacote google-chrome do AUR: o comando é google-chrome-stable);
+# Chromium só de reserva. WEBAPP_BROWSER força outro.
+for BROWSER in "${WEBAPP_BROWSER:-}" google-chrome-stable google-chrome chromium; do
     [[ -n $BROWSER ]] && command -v "$BROWSER" &>/dev/null && break
 done
 
