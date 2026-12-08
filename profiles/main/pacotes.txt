@@ -27,6 +27,7 @@ fzf
 gdu
 git
 gnome-text-editor
+mousepad
 greetd
 greetd-tuigreet
 grim

@@ -563,6 +563,71 @@ else
     printf 'color_theme = "%s"\n' "$bt" >"$btopconf"
 fi
 
+# --- Mousepad (e demais apps GtkSourceView 4): esquema tema-atual com as cores
+# da paleta, em qualquer modo. Vale no próximo arquivo aberto (o Mousepad relê
+# o esquema ao trocar; se não, reabrir).
+gsv="$HOME/.local/share/gtksourceview-4/styles"
+mkdir -p "$gsv"
+cat >"$gsv/tema-atual.xml" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado pelo repinta (paleta $nome, modo $modo). Não editar. -->
+<style-scheme id="tema-atual" name="Tema atual" version="1.0">
+  <description>Paleta $nome ($modo), gerada pelo repinta</description>
+  <style name="text"                    foreground="$fg" background="$bg"/>
+  <style name="selection"               foreground="$fundofundo" background="$ativo"/>
+  <style name="selection-unfocused"     foreground="$fg" background="$sup"/>
+  <style name="cursor"                  foreground="$(p cursor-cor)"/>
+  <style name="current-line"            background="$barra"/>
+  <style name="current-line-number"     foreground="$ativo" background="$barra" bold="true"/>
+  <style name="line-numbers"            foreground="$(p linha-num)" background="$bg"/>
+  <style name="right-margin"            foreground="$borda" background="$barra"/>
+  <style name="draw-spaces"             foreground="$borda"/>
+  <style name="background-pattern"      background="$barra"/>
+  <style name="bracket-match"           foreground="$numero" background="$sup" bold="true"/>
+  <style name="bracket-mismatch"        foreground="$erro" background="$sup" bold="true"/>
+  <style name="search-match"            foreground="$fundofundo" background="$aviso"/>
+  <style name="def:comment"             foreground="$dim" italic="true"/>
+  <style name="def:shebang"             foreground="$dim" bold="true"/>
+  <style name="def:doc-comment-element" foreground="$t2" italic="true"/>
+  <style name="def:string"              foreground="$ok"/>
+  <style name="def:special-char"        foreground="$info"/>
+  <style name="def:keyword"             foreground="$icone" bold="true"/>
+  <style name="def:builtin"             foreground="$numero"/>
+  <style name="def:type"                foreground="$aviso"/>
+  <style name="def:function"            foreground="$ativo"/>
+  <style name="def:identifier"          foreground="$d2"/>
+  <style name="def:constant"            foreground="$numero"/>
+  <style name="def:number"              foreground="$numero"/>
+  <style name="def:boolean"             foreground="$numero"/>
+  <style name="def:preprocessor"        foreground="$info"/>
+  <style name="def:statement"           foreground="$icone"/>
+  <style name="def:operator"            foreground="$info"/>
+  <style name="def:error"               foreground="$erro" underline="error"/>
+  <style name="def:warning"             foreground="$aviso"/>
+  <style name="def:note"                foreground="$fundofundo" background="$aviso" bold="true"/>
+  <style name="def:underlined"          underline="single"/>
+  <style name="def:heading"             foreground="$ativo" bold="true"/>
+  <style name="def:emphasis"            italic="true"/>
+  <style name="def:strong-emphasis"     foreground="$numero" bold="true"/>
+  <style name="def:inline-code"         foreground="$ok"/>
+  <style name="def:preformatted-section" foreground="$ok"/>
+  <style name="def:link-text"           foreground="$d2"/>
+  <style name="def:link-destination"    foreground="$info" underline="single"/>
+  <style name="def:link-symbol"         foreground="$dim"/>
+  <style name="def:list-marker"         foreground="$icone" bold="true"/>
+  <style name="def:thematic-break"      foreground="$borda"/>
+  <style name="diff:added-line"         foreground="$ok"/>
+  <style name="diff:removed-line"       foreground="$erro"/>
+  <style name="diff:changed-line"       foreground="$aviso"/>
+  <style name="diff:location"           foreground="$ativo" bold="true"/>
+</style-scheme>
+EOF
+# Aponta o Mousepad pro esquema (só se ele estiver instalado: o schema do
+# gsettings vem com o pacote)
+if gsettings list-schemas 2>/dev/null | grep -qx org.xfce.mousepad.preferences.view; then
+    gsettings set org.xfce.mousepad.preferences.view color-scheme tema-atual
+fi
+
 # --- Nautilus (e demais apps libadwaita/GTK4): só as cores-base, sem tema
 # completo (spec). Desktop = mocha; Terminal = sem override (Adwaita-dark puro,
 # como sempre) — remove o arquivo só se foi gerado aqui. Vale no próximo app aberto.
