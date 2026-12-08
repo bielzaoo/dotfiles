@@ -17,6 +17,10 @@ end
 -- aberto pelo launcher (Obsidian Git) não acha o agente e pede a senha da chave
 hl.env("SSH_AUTH_SOCK", os.getenv("XDG_RUNTIME_DIR") .. "/ssh-agent.socket")
 
+-- Acentos (teclas mortas do br) em apps GTK4: sem fcitx/ibus, o módulo "wayland"
+-- do GTK perde o ´ ~ ^. Par do ~/.config/environment.d/gtk-im.conf (pacote session)
+hl.env("GTK_IM_MODULE", "simple")
+
 
 -----------------------
 ----- PERMISSIONS -----
