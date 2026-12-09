@@ -5,13 +5,15 @@
 hl.config({
     input = {
         -- us (padrão) + br do teclado ThinkPad: a variante põe / ? no Ctrl
-        -- direito, já que ele não tem a tecla /? do ABNT2. Os dois Shifts
-        -- juntos alternam (os dois Alts roubariam o AltGr do br). Indicador na
-        -- waybar (hyprland/language)
+        -- direito, já que ele não tem a tecla /? do ABNT2. Alterna no
+        -- WIN + ALT + Espaço (binds.lua), não pelo xkb: os dois Shifts
+        -- disparavam sem querer digitando e trocavam a senha no hyprlock;
+        -- Ctrl+Shift trocaria a cada atalho do kitty. Indicador na waybar
+        -- (hyprland/language) e no hyprlock
         kb_layout  = "us,br",
         kb_variant = ",thinkpad",
         kb_model   = "",
-        kb_options = "grp:shifts_toggle",
+        kb_options = "",
         kb_rules   = "",
 
         -- Repetição de tecla segurada (padrão do Hyprland: 25/s após 600ms).

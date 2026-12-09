@@ -16,6 +16,9 @@ local closeWindowBind = hl.bind(mainMod .. " + W", hl.dsp.window.close(), { desc
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), { desc = "Sair do Hyprland" })
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }), { desc = "Janela flutuante (alternar)" })
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(programs.menu), { desc = "Launcher (Vicinae)" })
+-- Troca us <-> br. Era grp:shifts_toggle (xkb), que disparava sem querer
+-- digitando maiúscula e trocava a senha no hyprlock. locked: vale no lock também
+hl.bind(mainMod .. " + ALT + space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { locked = true, desc = "Trocar layout do teclado (us/br)" })
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd(programs.arquivos), { desc = "Arquivos (yazi)" })
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.exec_cmd(programs.arquivos_gui), { desc = "Arquivos (Nautilus)" })
 hl.bind(mainMod .. " + CTRL + F", hl.dsp.window.fullscreen(), { desc = "Tela cheia (alternar)" })
