@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Resgate do lock: o Hyprland continua trancado mas o hyprlock morreu, travou
+# ou parou de desenhar (tela congelada, mouse parado). Rodar de uma tty de
+# TEXTO (Ctrl+Alt+F3, login normal). NÃO abrir um 2º Hyprland pra isso: dois
+# compositores na mesma GPU fazem o do tty1 parar de redesenhar na volta.
+#
+#   destrava-lock          relança o hyprlock e força redesenho (pede a senha)
+#   destrava-lock --ja     idem, e destrava sem senha (SIGUSR1) ao voltar pro tty1
+#
+# Depois: Ctrl+Alt+F1 e espera ~5s. Se a senha certa for recusada, é o faillock:
+# como root, `faillock --user $USER --reset`.
+set -euo pipefail
+
+ja=0; [[ ${1:-} == --ja ]] && ja=1
+
+# O Hyprland mais antigo é o da sessão trancada (um 2º, se alguém abriu, é mais novo)
+read -r inst hpid < <(hyprctl instances -j | jq -r 'sort_by(.time) | .[0] | "\(.instance) \(.pid)"') || true
+[[ -n ${inst:-} && $inst != null ]] || { echo "nenhum Hyprland rodando" >&2; exit 1; }
+h() { hyprctl --instance "$inst" "$@"; }
+
+# Sem isso o Hyprland recusa um lock novo depois que o antigo morreu
+h eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null
+
+# hyprlock vivo mas preso não responde: mata e sobe outro
+if pid=$(pgrep -x hyprlock); then
+    echo "hyprlock $pid preso, matando"
+    kill -9 $pid; sleep 1
+fi
+h dispatch 'hl.dsp.exec_cmd("hyprlock")' >/dev/null
+echo "hyprlock novo na sessão $inst"
+
+# Tela só redesenha com a sessão gráfica em primeiro plano: espera o tty1
+# ficar ativo, aí desliga/liga o monitor pra forçar um quadro novo.
+sessao=$(cat /proc/"$hpid"/sessionid)
+echo "agora: Ctrl+Alt+F1 (espero até 5 min)"
+(
+    trap "" HUP  # sobrevive ao logout da tty de resgate
+    for _ in $(seq 300); do
+        [[ $(loginctl show-session "$sessao" -p Active --value) == yes ]] && break
+        sleep 1
+    done
+    sleep 3
+    h dispatch 'hl.dsp.dpms({action = "off"})' >/dev/null; sleep 2
+    h dispatch 'hl.dsp.dpms({action = "on"})'  >/dev/null
+    (( ja )) && { sleep 2; pkill -USR1 -x hyprlock || true; }
+) </dev/null >/dev/null 2>&1 &
+disown
