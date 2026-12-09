@@ -7,8 +7,15 @@
 #   destrava-lock          relança o hyprlock e força redesenho (pede a senha)
 #   destrava-lock --ja     idem, e destrava sem senha (SIGUSR1) ao voltar pro tty1
 #
-# Depois: Ctrl+Alt+F1 e espera ~5s. Se a senha certa for recusada, é o faillock:
-# como root, `faillock --user $USER --reset`.
+# Depois: Ctrl+Alt+F1 e espera ~5s.
+#
+# `pkill -USR1 hyprlock` sozinho NÃO destrava um hyprlock congelado (2026-12-09:
+# thread principal parada, ignorou o sinal). Congelado = matar e subir outro,
+# que é o que este script faz; o --ja manda o USR1 só pro hyprlock novo.
+#
+# Senha certa recusada: o faillock só bloqueia na 5ª falha e solta sozinho em
+# 2 min (system/etc/security/faillock.conf). Esperar em vez de logar como root
+# pra `faillock --reset`. Ver `faillock` (5 linhas V recentes = bloqueado).
 set -euo pipefail
 
 ja=0; [[ ${1:-} == --ja ]] && ja=1
