@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Coleta o estado do hyprlock travado (stack de cada thread) e depois destrava.
+# Rodar da tty de texto: coleta-lock   (pede a senha do sudo uma vez)
+# Saída: ~/hyprlock-travado/AAAA-MM-DD_HHMMSS.txt
+set -uo pipefail
+
+dir=~/hyprlock-travado; mkdir -p "$dir"
+out="$dir/$(date +%F_%H%M%S).txt"
+
+pids=$(pgrep -x hyprlock) || { echo "nenhum hyprlock rodando"; exit 1; }
+
+{
+    echo "# $(date)  |  $(pacman -Q hyprlock hyprland mesa 2>/dev/null | tr '\n' ' ')"
+    for p in $pids; do
+        echo; echo "######## hyprlock $p, iniciado em $(ps -o lstart= -p "$p")"
+        ps -L -o tid,stat,wchan:32,comm -p "$p"
+        echo; echo "## eu-stack"
+        sudo eu-stack -p "$p" 2>&1
+        echo; echo "## gdb (com nomes de função, se houver debuginfo)"
+        sudo DEBUGINFOD_URLS= gdb -p "$p" -batch -nx \
+            -ex 'set pagination off' -ex 'thread apply all bt' 2>&1 | grep -v '^\[New LWP'
+        echo; echo "## pilha do kernel por thread"
+        for t in /proc/"$p"/task/*; do
+            echo "-- $(basename "$t") $(cat "$t"/comm)"; sudo cat "$t"/stack 2>&1
+        done
+    done
+    echo; echo "## journal das últimas 12 h (lock, tampa, suspensão, GPU)"
+    journalctl --since "-12h" --no-pager -o short 2>&1 |
+        grep -Ei "hyprlock|Lid (opened|closed)|suspend (entry|exit)|amdgpu.*(error|fail|timeout|hang|reset)"
+} > "$out" 2>&1
+
+echo "salvo em $out ($(wc -l < "$out") linhas)"
+echo
+echo "agora destravando..."
+~/.local/bin/destrava-lock --ja

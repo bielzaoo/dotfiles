@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Liga a tela e força o hyprlock a redesenhar. Chamado pelo hypridle na volta
+# do DPMS (idle) e da suspensão, no lugar de um `dpms on` simples.
+#
+# 2026-12-12: depois de desligar e religar a tela, o Hyprland às vezes para de
+# pedir quadros ao hyprlock. O relógio do lock congela e, sem os pontinhos, a
+# senha sai errada (o stack mostrou o hyprlock vivo, esperando senha, sem
+# deadlock). Um segundo ciclo desliga/liga destrava o desenho; é o que o
+# destrava-lock já fazia na mão. Ver notes/raw/2026-12-11-hyprlock-* no brain.
+dpms() { hyprctl dispatch "hl.dsp.dpms({action = \"$1\"})" >/dev/null; }
+
+dpms on
+sleep 1
+dpms off
+sleep 1
+dpms on
